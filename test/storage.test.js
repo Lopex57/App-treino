@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
 import { readFileSync } from 'node:fs'
-import { empty } from '../web/treinos/model.js'
+import { empty, sample, start } from '../web/treinos/model.js'
 import { Conflict, httpStore, localStore } from '../web/treinos/storage.js'
 import { workouts } from '../server/api.js'
 
@@ -46,5 +46,19 @@ test('a API isola o documento por conta e recusa edições antigas',async()=>{
   await phone.save(data,revision)
   await assert.rejects(()=>pc.save(empty(),1),Conflict)
   assert.equal((await pc.load()).data.plans[day].name,'Pernas')
+  assert.equal((await b.load()).data,null)
+})
+
+test('API com SQLite separa usuários, sincroniza dois dispositivos e detecta conflito',async()=>{
+  const {client,api}=connect()
+  const pc=client('a'),phone=client('a'),b=client('b')
+  assert.equal((await api(null)).status,401)
+  assert.equal(await pc.save(sample(day),0),1)
+  await assert.rejects(()=>phone.save(empty(),0),Conflict)
+  const {revision,data}=await phone.load()
+  start(data,day)
+  await phone.save(data,revision)
+  await assert.rejects(()=>pc.save(empty(),1),Conflict)
+  assert.equal((await pc.load()).data.current.day,day)
   assert.equal((await b.load()).data,null)
 })
