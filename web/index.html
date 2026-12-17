@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ritmo · Meus treinos</title>
+<style>ritmo-treinos{--treino-nav-position:fixed}body{margin:0;background:#f6f8f6;font-family:Inter,system-ui,sans-serif}</style>
+<main id="app"></main>
+<script type="module">
+import { mount, httpStore } from './treinos/index.js'
+mount(document.querySelector('#app'), { store:httpStore(), demo:true, brand:'Ritmo' })
+</script>
+</html>
