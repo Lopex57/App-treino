@@ -1,0 +1,22 @@
+{
+  "name": "ritmo-treinos",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Módulo web de planejamento e registro de treinos",
+  "exports": {
+    "./model": "./web/treinos/model.js"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "files": [
+    "web/treinos"
+  ],
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": ">=22.13.0",
+      "onFail": "warn"
+    }
+  }
+}
