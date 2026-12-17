@@ -2,6 +2,21 @@
 
 O módulo fica em `web/treinos/`. É um Web Component em JavaScript ES modules, sem dependências de execução. O planejador roda em navegadores modernos com Shadow DOM, dialog e container queries. A página `web/index.html` é apenas o aplicativo de demonstração.
 
+## Guia para quem vai integrar
+
+Se você vai conectar o Ritmo a outro aplicativo, comece pelo [guia de integração](INTEGRATION.md). Para assistentes de programação, a primeira leitura é [AGENTS.md](AGENTS.md).
+
+| Pergunta | Documento |
+| --- | --- |
+| Quais componentes posso reaproveitar? | [Arquitetura](ARCHITECTURE.md) |
+| Como conectar a rota, a sessão e o tema do app? | [Integração e aceite](INTEGRATION.md) |
+| Como fazer leituras e gravações e tratar conflitos? | [API](API.md) |
+| O que salvar por conta e como migrar? | [Banco de dados](DATABASE.md) |
+| Como funcionam séries, descanso e histórico? | [Regras de negócio](BUSINESS_RULES.md) |
+| O que está pronto e o que depende do app principal? | [Estado do projeto](ROADMAP.md) |
+
+> **Ao integrar**, use a sessão autenticada do aplicativo, um armazenamento explícito e `demo: false`. Os servidores de demonstração usam uma conta única.
+
 ## Rodar o exemplo
 
 Use Node.js 22.13+ com SQLite integrado. O pacote foi testado com Node 24. Não há dependências para instalar.
@@ -11,7 +26,7 @@ npm test
 npm run dev
 ```
 
-Abra http://localhost:3000 no navegador. A rota local /mobile mostra o componente em janelas de 320, 390 e 540 px. O servidor de desenvolvimento cria um SQLite em .local/ritmo.sqlite. Usa uma conta de teste única. Mantenha-o local.
+Abra [a demonstração](http://localhost:3000) no navegador. A [rota de teste](http://localhost:3000/mobile) mostra o componente em janelas de 320, 390 e 540 px. O servidor de desenvolvimento cria um SQLite em .local/ritmo.sqlite. Usa uma conta de teste única. Mantenha-o local.
 
 Na primeira visita à demonstração, uma semana de exemplo é cadastrada. Escolha o dia, abra **Adicionar exercício**, pesquise por **supino** e filtre por **Halteres**. No computador, edite os campos e use **Salvar alterações**. No celular, abra o botão de três pontos. A imagem abre os detalhes. **Iniciar treino** começa a sessão e **Concluir série** registra repetições e carga e inicia o descanso. Sair da tela mantém a sessão em andamento, inclusive o tempo decorrido. Ao finalizar, abra **Histórico** e expanda o treino.
 
@@ -55,12 +70,16 @@ import { useEffect, useRef } from 'react'
 export function Treinos({ accountId }) {
   const ref = useRef(null)
   useEffect(() => {
+    if (!accountId) return
     let active = true
     let widget
     import('ritmo-treinos').then(({ mount, httpStore }) => {
       if (active) widget = mount(ref.current, { store: httpStore('/api/treinos') })
     })
-    return () => { active = false; widget?.remove() }
+    return () => {
+      active = false
+      widget?.remove()
+    }
   }, [accountId])
   return <section ref={ref} />
 }
@@ -115,11 +134,13 @@ Você pode fornecer outro objeto store com dois métodos assíncronos.
 
 O adaptador httpStore usa GET e PUT no mesmo endpoint. O PUT envia JSON { data, revision } e recebe { revision }. Um conflito retorna HTTP 409 e interrompe a gravação. O usuário pode recarregar para buscar a versão do servidor e refazer a edição. A leitura ocorre ao abrir, atualizar manualmente ou voltar à janela sem edições pendentes, formulários abertos ou sessão em primeiro plano. Não há sincronização contínua nem fila de gravações offline.
 
-A sessão do app deve autenticar o usuário em todas as requisições. A função workouts(request, db, owner) em server/api.js aceita uma conexão compatível com D1 e o ID autenticado obtido no servidor. Use a migração drizzle/0000_workouts.sql e trate as proteções de sessão e CSRF conforme o app. Exemplo de integração no manipulador de rotas do servidor após autenticação:
+A sessão do app deve autenticar o usuário em todas as requisições. A função workouts(request, db, owner) em server/api.js aceita uma conexão compatível com D1 e o ID autenticado obtido no servidor. Use a migração drizzle/0000_workouts.sql e trate as proteções de sessão e CSRF conforme o app. O trecho a seguir pertence ao manipulador de rotas do servidor após a autenticação.
 
 ```js
 import { workouts } from 'ritmo-treinos/api'
-return workouts(request, env.DB, session?.user?.id)
+export function atenderTreinos(request, env, session) {
+  return workouts(request, env.DB, session?.user?.id)
+}
 ```
 
 O ID deve ser uma string estável e não deve vir do corpo da requisição. A demonstração privada em server/worker.txt assume acesso exclusivo do proprietário e usa um único registro. Substitua essa chave por uma sessão autenticada antes de compartilhar a aplicação com outros usuários. A opção httpStore aceita como segundo argumento uma função compatível com fetch, por exemplo o cliente HTTP autenticado do app.
