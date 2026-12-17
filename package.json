@@ -7,10 +7,13 @@
     "./model": "./web/treinos/model.js",
     "./storage": "./web/treinos/storage.js",
     "./api": "./server/api.js",
-    "./catalog": "./web/treinos/catalog.js"
+    "./catalog": "./web/treinos/catalog.js",
+    ".": "./web/treinos/index.js"
   },
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "dev": "node scripts/dev.mjs",
+    "build": "node scripts/build.mjs"
   },
   "files": [
     "web/treinos",

@@ -1,0 +1,14 @@
+// Demonstração privada, protegida pelo acesso do proprietário no Sites.
+// Para produção multiusuário substitua por uma sessão autenticada.
+export default {
+  async fetch(request,env) {
+    const path=new URL(request.url).pathname
+    if(path==='/api/treinos') return workouts(request,env.DB,'demo-private')
+    const key=path==='/index.html'?'/':path
+    if(!Object.hasOwn(assets,key)) return new Response('Não encontrado',{status:404})
+    return new Response(assets[key],{headers:{
+      'Content-Type':key==='/'?'text/html; charset=utf-8':'text/javascript; charset=utf-8',
+      'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'
+    }})
+  }
+}
