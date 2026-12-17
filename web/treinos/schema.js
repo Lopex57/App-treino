@@ -1,3 +1,4 @@
+import { catalog } from './catalog.js'
 import { check, validDate, int, load } from './core.js'
 import { groups, gear } from './taxonomy.js'
 
@@ -10,7 +11,7 @@ export function mediaURL(url) {
 }
 export function validate(data) {
   check(data?.version===1 && array(data.extra,1000) && array(data.logs,10000) && data.plans && typeof data.plans==='object' && !Array.isArray(data.plans))
-  const ids = new Set()
+  const ids = new Set(catalog.map(x=>x.id))
   for(const x of data.extra) {
     check(/^custom-[a-z0-9-]{1,60}$/.test(x.id) && !ids.has(x.id) && string(x.name,80) && groups.includes(x.group) && gear.includes(x.equipment))
     check(typeof x.tip==='string' && x.tip.length<=600 && typeof x.secondary==='string' && x.secondary.length<=100)
