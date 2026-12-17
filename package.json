@@ -4,13 +4,17 @@
   "type": "module",
   "description": "Módulo web de planejamento e registro de treinos",
   "exports": {
-    "./model": "./web/treinos/model.js"
+    "./model": "./web/treinos/model.js",
+    "./storage": "./web/treinos/storage.js",
+    "./api": "./server/api.js"
   },
   "scripts": {
     "test": "node --test"
   },
   "files": [
-    "web/treinos"
+    "web/treinos",
+    "server/api.js",
+    "drizzle"
   ],
   "devEngines": {
     "runtime": {
