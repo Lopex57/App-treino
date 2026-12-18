@@ -85,7 +85,7 @@ export function live(s,find){
   return `<section class="panel stack session">
     <div class="between"><div><div class="eyebrow">Treino em andamento</div><h2>${esc(s.plan.name)}</h2></div>${ib('pause','Voltar à semana','close')}</div>
     <div><div class="between"><strong>${idx} de ${steps.length} séries</strong><span class="elapsed"></span></div><progress value="${idx}" max="${steps.length}"></progress></div>
-    ${x?`<div class="between timer" style="display:none"><div><p>Descanso</p><strong class="left"></strong></div>${button('skip','Pular descanso')}</div>
+    ${x?`<div class="between timer" hidden><div><p>Descanso</p><strong class="left"></strong></div>${button('skip','Pular descanso')}</div>
     ${media(find(x.id))}<div class="between"><h2>${esc(find(x.id).name)}</h2>${ib('detail','Ver instruções','search',x.id)}</div>
     <p>Série ${x.n} de ${x.sets} · Meta de ${reps(x)} repetições</p>
     <form class="stack" data-form="record"><div class="formgrid">${field('kg','Carga (kg)',last?.kg??x.kg,'number','step="any" min="0" max="3000"')}${field('reps','Repetições',last?.reps??x.min,'number','min="1" max="999"')}</div>${submit('Concluir série')}</form>`:'<h2>Séries concluídas!</h2>'}

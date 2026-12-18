@@ -2,6 +2,8 @@
 
 O objetivo é abrir a tela de treinos dentro da sessão existente, salvar um documento por conta e seguir o tema do aplicativo. Este guia usa uma rota web de exemplo. O framework, o banco e os nomes das rotas do produto devem ser identificados no repositório de destino.
 
+Para usar a fábrica com limpeza automática na troca de conta e resumo mensal, consulte [HUB.md](HUB.md). Os exemplos a seguir usam a interface de baixo nível.
+
 ## 1. Escolher o ponto de integração
 
 | Situação no app principal | Caminho sugerido |

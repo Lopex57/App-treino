@@ -5,7 +5,7 @@ O Ritmo é um módulo de planejamento e registro de treinos. O aplicativo princi
 ## Por onde começar
 
 1. Leia [INTEGRATION.md](INTEGRATION.md) e [ARCHITECTURE.md](ARCHITECTURE.md). Localize no app de destino a tela autenticada, o cliente HTTP, o identificador da conta, a camada de persistência e os tokens do tema. Respeite as convenções daquele projeto.
-2. Verifique os pontos de entrada em [package.json](package.json). Em uma aplicação web, comece com `mount` e `httpStore`. Se o destino não oferecer DOM, use o domínio sem os elementos visuais.
+2. Verifique os pontos de entrada em [package.json](package.json). Para integrar uma sessão web existente, consulte [HUB.md](HUB.md). Para controle direto, use `mount` e `httpStore`. Se o destino não oferecer DOM, use o domínio sem os elementos visuais.
 3. Compare o contrato da aplicação com [API.md](API.md) e [DATABASE.md](DATABASE.md). Escolha o adaptador mais simples que preserve a revisão e o isolamento por conta.
 4. Confira as [regras de negócio](BUSINESS_RULES.md) antes de modificar datas, séries ou sessões. O [roadmap](ROADMAP.md) separa o que já existe das melhorias futuras.
 
