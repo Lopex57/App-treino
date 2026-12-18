@@ -16,7 +16,11 @@ export class TrainingPlanner extends HTMLElement {
   constructor(){
     super()
     this.root=this.attachShadow({mode:'open'})
-    this.root.innerHTML='<style>'+css+'</style><div class="shell"></div><dialog></dialog>'
+    // A folha construída não depende de liberar estilos inline na política do host.
+    const folha = new CSSStyleSheet()
+    folha.replaceSync(css)
+    this.root.adoptedStyleSheets = [folha]
+    this.root.innerHTML='<div class="shell"></div><dialog></dialog>'
     this.shell=this.root.querySelector('.shell')
     this.dialog=this.root.querySelector('dialog')
     this.q=clean()
@@ -77,7 +81,23 @@ export class TrainingPlanner extends HTMLElement {
         this.refreshOnFocus()
     }
   }
+  encerrar(){
+    this.encerrado=true
+    this.remove()
+    this.dialog.close()
+    this.dialog.replaceChildren()
+    this.shell.replaceChildren()
+    this.data=null
+    this.list=[]
+    this.q=clean()
+    this.dirty=false
+    this.store=null
+    this.aoConfirmar=null
+    this.addId=null
+    this.rev=undefined
+  }
   connectedCallback(){
+    if(this.encerrado) return
     this.store??=localStore()
     this.timer=setInterval(()=>this.tick(),500)
     window.addEventListener('focus',this.onFocus)
@@ -92,15 +112,17 @@ export class TrainingPlanner extends HTMLElement {
     this.dialog.close()
   }
   async run(fn){
-    if(this.busy) return
+    if(this.busy || this.encerrado) return
     this.busy=true
     this.setAttribute('aria-busy','true')
     const region=this.dialog.open?this.dialog:this.shell
     region.querySelector('.error')?.replaceChildren()
     try { await fn() }
     catch(e){
+      if(this.encerrado) return
       const target=(this.dialog.open?this.dialog:this.shell).querySelector('.error')
       if(target){
+        if(!this.data) this.shell.querySelector('p')?.remove()
         const reload=e instanceof Conflict || !this.data
         target.innerHTML='<span class="errmsg">'+esc(e.message||'Falha ao salvar.')+'</span>'+(reload?button('reload','Recarregar'):'')
         target.scrollIntoView({block:'nearest'})
@@ -121,6 +143,7 @@ export class TrainingPlanner extends HTMLElement {
       this.rev=revision
       this.render()
     }catch(e){
+      if(this.encerrado) return
       this.dispatchEvent(new CustomEvent('treino-error',{detail:e}))
       const label=this.shell.querySelector('.status span')
       if(label&&!this.busy&&!this.dirty) label.textContent='Sem atualização'
@@ -129,6 +152,7 @@ export class TrainingPlanner extends HTMLElement {
   async load(first){
     if(!this.data) this.shell.innerHTML='<main class="wrap"><div class="error" role="alert"></div><p>Carregando treinos…</p></main>'
     const {data,revision}=await this.store.load()
+    if(this.encerrado) return
     if(!first && revision===this.rev){ this.animate(); return }
     let state=data
     if(!state && this.demo){
@@ -144,6 +168,7 @@ export class TrainingPlanner extends HTMLElement {
     this.data=validate(state??empty())
     if(first && !this.data.plans[this.day] && this.demo) this.day=week(this.day).find(d=>d>this.day&&this.data.plans[d])||this.day
     if(this.tab==='live'&&!this.data.current) this.tab='week'
+    this.ultimaRevisao=undefined
     this.render()
   }
   async save(fn,after=()=>{}){
@@ -155,7 +180,9 @@ export class TrainingPlanner extends HTMLElement {
     this.shell.inert=true
     this.dialog.inert=true
     try{
-      this.rev=await this.store.save(copy,this.rev)
+      const revisao=await this.store.save(copy,this.rev)
+      if(this.encerrado) return
+      this.rev=revisao
     }catch(err){
       if(status) status.textContent='Falha ao salvar'
       throw err
@@ -174,8 +201,10 @@ export class TrainingPlanner extends HTMLElement {
     return this.submit('items',new FormData(el))
   }
   render(){
+    if(this.encerrado) return
     const {data,day,find,tab}=this
     this.list=[...catalog,...data.extra].map(x=>{
+      if(this.semMidiaExterna) return x.media?{...x,media:""}:x
       const source=this.mediaById?.[x.id]
       return source?{...x,media:mediaURL(source.url),type:source.type}:x
     })
@@ -189,6 +218,10 @@ export class TrainingPlanner extends HTMLElement {
     this.refreshResults()
     this.tick()
     this.animate()
+    if(this.aoConfirmar && this.ultimaRevisao!==this.rev){
+      this.ultimaRevisao=this.rev
+      queueMicrotask(()=>this.aoConfirmar?.())
+    }
   }
   refreshResults(){
     const el=(this.dialog.open?this.dialog:this.shell).querySelector('.results')
@@ -200,7 +233,7 @@ export class TrainingPlanner extends HTMLElement {
     const time=remaining(s)
     const timer=this.shell.querySelector('.timer')
     if(timer){
-      timer.style.display=time?'flex':'none'
+      timer.hidden=!time
       timer.querySelector('.left').textContent=fmt(time)
     }
     const elapsed=this.shell.querySelector('.elapsed')
@@ -247,6 +280,7 @@ export class TrainingPlanner extends HTMLElement {
       return
     }
     await this.flush()
+    if(this.encerrado) return
     const {day,data,find}=this, plan=data.plans[day],i=Number(value)
     switch(key){
       case 'close': return this.close()
@@ -272,7 +306,8 @@ export class TrainingPlanner extends HTMLElement {
         field('name','Nome',this.q.query,'text','maxlength="80"')+
         '<div class="formgrid"><label>Grupo muscular<select name="group">'+options(groups,this.q.group)+'</select></label><label>Equipamento<select name="equipment">'+options(gear,this.q.gear)+'</select></label></div>'+
         '<label>Músculos secundários (opcional)<input name="secondary" maxlength="100"></label><label>Instruções (opcional)<textarea name="tip" maxlength="600"></textarea></label>'+
-        '<label>Mídia (opcional)<input type="url" name="media" placeholder="https://…" maxlength="2048"></label><label>Formato<select name="type"><option value="image">Imagem ou GIF</option><option value="video">Vídeo</option></select></label>','Cadastrar'))
+        (this.semMidiaExterna?'<input type="hidden" name="media" value=""><input type="hidden" name="type" value="image">':
+        '<label>Mídia (opcional)<input type="url" name="media" placeholder="https://…" maxlength="2048"></label><label>Formato<select name="type"><option value="image">Imagem ou GIF</option><option value="video">Vídeo</option></select></label>'),'Cadastrar'))
       case 'inspect':case 'detail':{
         const x=find(key==='inspect'?plan.items[i].id:value)
         return this.modal(x.name,`<div class="stack">${media(x)}<div class="actions"><span class="pill">${esc(x.group)}</span><span class="pill">${esc(x.equipment)}</span></div>
@@ -319,7 +354,8 @@ export class TrainingPlanner extends HTMLElement {
       case 'custom':{
         const id='custom-'+crypto.randomUUID()
         await this.save(d=>d.extra.push({...vals,id,name:name.trim(),media:mediaURL(vals.media)}),()=>this.q=clean())
-        return this.action('detail',id)
+        if(!this.encerrado) return this.action('detail',id)
+        return
       }
       case 'add':return this.save(d=>d.plans[day].items.push({id:this.addId,...params(f)}),select)
       case 'items':return this.save(d=>d.plans[this.day].items.forEach((x,i)=>Object.assign(x,params(f,i+'-'))))
@@ -333,9 +369,9 @@ export class TrainingPlanner extends HTMLElement {
 }
 
 if(!customElements.get('ritmo-treinos')) customElements.define('ritmo-treinos',TrainingPlanner)
-export function mount(target,{store=localStore(),demo=false,brand='',mediaById={}}={}){
+export function mount(target,{store=localStore(),demo=false,brand='',mediaById={},dia=dateKey(),semMidiaExterna=false,aoConfirmar}={}){
   const element=document.createElement('ritmo-treinos')
-  Object.assign(element,{store,demo,brand,mediaById})
+  Object.assign(element,{store,demo,brand,mediaById,day:dia,semMidiaExterna,aoConfirmar})
   target.append(element)
   return element
 }

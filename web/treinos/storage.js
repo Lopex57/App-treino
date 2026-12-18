@@ -17,7 +17,7 @@ export function httpStore(url='/api/treinos',request=globalThis.fetch.bind(globa
   async function call(opts={}) {
     const res=await request(url,{cache:'no-store',credentials:'same-origin',...opts})
     if(res.status===409) throw new Conflict()
-    if(!res.ok) throw new Error('Falha ao acessar os treinos ('+res.status+').')
+    if(!res.ok) throw Object.assign(new Error('Falha ao acessar os treinos ('+res.status+').'),{status:res.status})
     return res.json()
   }
   return {

@@ -8,7 +8,8 @@
     "./storage": "./web/treinos/storage.js",
     "./api": "./server/api.js",
     "./catalog": "./web/treinos/catalog.js",
-    ".": "./web/treinos/index.js"
+    ".": "./web/treinos/index.js",
+    "./hub": "./web/treinos/hub.js"
   },
   "scripts": {
     "test": "node --test",

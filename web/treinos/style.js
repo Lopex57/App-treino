@@ -1,6 +1,7 @@
 export const css=`
 :host{display:block;--ink:var(--treino-text,#17231f);--soft:var(--treino-muted,#62716c);--line:var(--treino-line,#dce3df);--paper:var(--treino-paper,#fff);--tint:var(--treino-bg,#f6f8f6);--green:var(--treino-primary,#07593d);--lime:var(--treino-accent,#c2f677);--r:var(--treino-radius,14px);font-family:var(--treino-font,inherit);color:var(--ink);background:var(--tint);container-type:inline-size}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 .shell,dialog{font-size:14px;line-height:1.4;color:var(--ink)}
 button,input,select,textarea{font:inherit;color:inherit;min-width:0}
 button{border:1px solid var(--line);background:var(--paper);padding:10px 15px;border-radius:9px;cursor:pointer;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1.25;min-height:41px;transition:background .12s}

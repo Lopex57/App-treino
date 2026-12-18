@@ -8,6 +8,7 @@ Se você vai conectar o Ritmo a outro aplicativo, comece pelo [guia de integraç
 
 | Pergunta | Documento |
 | --- | --- |
+| Como montar, limpar a sessão e alimentar um calendário? | [Modo hospedado](HUB.md) |
 | Quais componentes posso reaproveitar? | [Arquitetura](ARCHITECTURE.md) |
 | Como conectar a rota, a sessão e o tema do app? | [Integração e aceite](INTEGRATION.md) |
 | Como fazer leituras e gravações e tratar conflitos? | [API](API.md) |
